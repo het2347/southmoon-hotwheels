@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model Details — SouthMoon Hot Wheels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="section">
+    <div class="container">
+      <div class="mb-2">
+        <a href="products.html" class="text-muted" style="font-size:0.9rem;">← Back to Hot Wheels Catalog</a>
+      </div>
+      <div id="details-container">
+        <p class="text-muted">Loading model details...</p>
+      </div>
+
+      <section class="section" id="reviews-section" style="padding-bottom:1rem;">
+        <div class="section-header">
+          <h2>Collector Reviews</h2>
+        </div>
+        <div class="two-col-summary">
+          <div id="reviews-list" class="panel"></div>
+          <div class="panel">
+            <h3 style="margin-top:0;">Write a Review</h3>
+            <form id="review-form">
+              <div class="field">
+                <label>Your Star Rating</label>
+                <div class="star-picker" id="rev-star-picker" role="radiogroup" aria-label="Product rating">
+                  <button type="button" data-rstar="1" aria-label="1 star">★</button>
+                  <button type="button" data-rstar="2" aria-label="2 stars">★</button>
+                  <button type="button" data-rstar="3" aria-label="3 stars">★</button>
+                  <button type="button" data-rstar="4" aria-label="4 stars">★</button>
+                  <button type="button" data-rstar="5" aria-label="5 stars">★</button>
+                </div>
+                <input type="hidden" id="rev-rating" value="5" />
+              </div>
+              <div class="field">
+                <label for="rev-comment">Comment</label>
+                <textarea id="rev-comment" rows="3" placeholder="Share notes on casting detail, card condition, etc." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Submit Review</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top:1.5rem;">
+        <div class="section-header">
+          <h2>Related Hot Wheels Models</h2>
+        </div>
+        <div id="related-grid" class="products-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (async function () {
+      SM_UI.renderHeader("products");
+      SM_UI.renderFooter();
+
+      const id = new URLSearchParams(window.location.search).get("id");
+      const container = document.getElementById("details-container");
+      const reviewsList = document.getElementById("reviews-list");
+      const relatedGrid = document.getElementById("related-grid");
+      const fallback = window.SOUTHMOON_CONFIG.DEFAULT_CAR_IMAGE;
+
+      if (!id) {
+        container.innerHTML = `<div class="alert error">No product selected.</div>`;
+        return;
+      }
+
+      let currentProduct = null;
+
+      async function load() {
+        try {
+          const res = await SM_API.get(`/products/${encodeURIComponent(id)}`);
+          const { product, related, reviews } = res.data;
+          currentProduct = product;
+          document.title = `${product.name} — SouthMoon Hot Wheels`;
+
+          const imgs = product.image_urls && product.image_urls.length ? product.image_urls : [fallback];
+          const inStock = Number(product.stock || 0) > 0;
+          const compare = product.compare_at_price && Number(product.compare_at_price) > Number(product.price)
+            ? `<span class="compare-price" style="font-size:1.1rem;">${SM_UI.formatPrice(product.compare_at_price)}</span>`
+            : "";
+
+          container.innerHTML = `
+            <div class="details-grid">
+              <div>
+                <div class="gallery-main">
+                  <img id="main-img" src="${SM_UI.escapeHtml(imgs[0])}" alt="${SM_UI.escapeHtml(product.name)}" onerror="this.src='${fallback}'">
+                </div>
+                ${
+                  imgs.length > 1
+                    ? `<div class="gallery-thumbs">
+                        ${imgs.map((u, idx) => `<img src="${SM_UI.escapeHtml(u)}" class="${idx === 0 ? "active" : ""}" data-thumb="${SM_UI.escapeHtml(u)}" onerror="this.src='${fallback}'">`).join("")}
+                      </div>`
+                    : ""
+                }
+              </div>
+              <div class="panel">
+                <div class="eyebrow">${SM_UI.escapeHtml(product.series || "Hot Wheels")} • ${SM_UI.escapeHtml(product.scale || "1:64")}</div>
+                <h1 style="margin:0 0 0.5rem;font-size:2rem;font-weight:900;">${SM_UI.escapeHtml(product.name)}</h1>
+                <div class="flex gap-1 wrap mb-2">
+                  <span class="badge ${inStock ? "green" : "red"}">${inStock ? `In Stock (${product.stock})` : "Out of Stock"}</span>
+                  <span class="badge">SKU: ${SM_UI.escapeHtml(product.sku)}</span>
+                  ${product.rating_avg ? `<span class="badge">★ ${product.rating_avg} (${product.review_count || 0})</span>` : ""}
+                </div>
+                <div class="flex gap-1" style="align-items:baseline;margin:1rem 0;">
+                  <span style="font-size:2rem;font-weight:900;color:var(--accent);">${SM_UI.formatPrice(product.price)}</span>
+                  ${compare}
+                </div>
+                <p style="color:var(--text-soft);">${SM_UI.escapeHtml(product.description || "")}</p>
+
+                <div class="specs-list">
+                  <div class="spec-item"><small>Manufacturer</small><strong>${SM_UI.escapeHtml(product.manufacturer || "Hot Wheels")}</strong></div>
+                  <div class="spec-item"><small>Scale</small><strong>${SM_UI.escapeHtml(product.scale || "1:64")}</strong></div>
+                  <div class="spec-item"><small>Release Year</small><strong>${SM_UI.escapeHtml(product.release_year || "—")}</strong></div>
+                  <div class="spec-item"><small>Collection</small><strong>${SM_UI.escapeHtml((product.category_slug || "").replace(/-/g, " "))}</strong></div>
+                  <div class="spec-item" style="grid-column:1/-1;"><small>Edition / Packaging Condition</small><strong>${SM_UI.escapeHtml(product.condition_note || product.edition_details || "Factory sealed card/blister")}</strong></div>
+                </div>
+
+                <div class="flex gap-1 mt-2" style="align-items:center;flex-wrap:wrap;">
+                  <div class="qty-control">
+                    <button type="button" id="qty-dec">−</button>
+                    <span id="qty-val">1</span>
+                    <button type="button" id="qty-inc">+</button>
+                  </div>
+                  <button class="btn btn-primary" id="btn-add-cart" style="flex:1;" ${!inStock ? "disabled" : ""}>
+                    ${inStock ? "Add to Cart" : "Out of Stock"}
+                  </button>
+                  <button class="btn btn-secondary" id="btn-wish">♡ Wishlist</button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          document.querySelectorAll("[data-thumb]").forEach((t) => {
+            t.addEventListener("click", () => {
+              document.getElementById("main-img").src = t.dataset.thumb;
+              document.querySelectorAll("[data-thumb]").forEach((el) => el.classList.remove("active"));
+              t.classList.add("active");
+            });
+          });
+
+          let qty = 1;
+          const qtyVal = document.getElementById("qty-val");
+          document.getElementById("qty-dec").addEventListener("click", () => {
+            qty = Math.max(1, qty - 1);
+            qtyVal.textContent = String(qty);
+          });
+          document.getElementById("qty-inc").addEventListener("click", () => {
+            qty = Math.min(Math.max(1, product.stock), qty + 1);
+            qtyVal.textContent = String(qty);
+          });
+          document.getElementById("btn-add-cart").addEventListener("click", () => {
+            SM_UI.quickAddToCart(product.id, qty);
+          });
+          document.getElementById("btn-wish").addEventListener("click", () => {
+            SM_UI.quickAddToWishlist(product.id);
+          });
+
+          reviewsList.innerHTML = reviews && reviews.length
+            ? reviews
+                .map(
+                  (r) => `
+                  <div style="padding:0.85rem 0;border-bottom:1px solid var(--border);">
+                    <div class="flex-between">
+                      <strong>${SM_UI.escapeHtml(r.user_name || "Collector")}</strong>
+                      <span style="color:var(--accent);">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>
+                    </div>
+                    <p style="margin:0.35rem 0 0;color:var(--text-soft);">${SM_UI.escapeHtml(r.comment)}</p>
+                    <small class="text-muted">${SM_UI.formatDate(r.created_at)}</small>
+                  </div>`
+                )
+                .join("")
+            : `<p class="text-muted" style="margin:0;">No reviews yet. Be the first collector to review this model!</p>`;
+
+          relatedGrid.innerHTML = (related || []).map(SM_UI.productCardHtml).join("") || `<p class="text-muted">No related models.</p>`;
+        } catch (err) {
+          container.innerHTML = `<div class="alert error">${SM_UI.escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      const revRatingInput = document.getElementById("rev-rating");
+      const revStars = document.querySelectorAll("#rev-star-picker button");
+      function paintRevStars(val) {
+        revStars.forEach((b) => b.classList.toggle("active", Number(b.dataset.rstar) <= Number(val)));
+      }
+      paintRevStars(5);
+      revStars.forEach((b) => {
+        b.addEventListener("click", () => {
+          revRatingInput.value = b.dataset.rstar;
+          paintRevStars(b.dataset.rstar);
+        });
+        b.addEventListener("mouseenter", () => paintRevStars(b.dataset.rstar));
+      });
+      document.getElementById("rev-star-picker").addEventListener("mouseleave", () => {
+        paintRevStars(revRatingInput.value);
+      });
+
+      document.getElementById("review-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!currentProduct) return;
+        const rating = Number(revRatingInput.value);
+        const comment = document.getElementById("rev-comment").value.trim();
+        try {
+          const res = await SM_API.post(`/products/${encodeURIComponent(currentProduct.id)}/reviews`, { rating, comment });
+          SM_UI.toast(res.message || "Review submitted!", "success");
+          e.target.reset();
+          revRatingInput.value = "5";
+          paintRevStars(5);
+          load();
+        } catch (err) {
+          SM_UI.toast(err.message || "Please log in to leave a review.", "error");
+        }
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>

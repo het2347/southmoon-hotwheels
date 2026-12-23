@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Account — SouthMoon Hot Wheels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">Collector Profile</div>
+          <h1 style="margin:0;font-size:2rem;font-weight:900;">My Account</h1>
+        </div>
+        <button id="logout-btn" class="btn btn-danger btn-sm">Log Out</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="profile">Profile & Password</button>
+        <button class="tab-btn" data-tab="addresses">Saved Addresses</button>
+        <button class="tab-btn" data-tab="wishlist">Wishlist</button>
+      </div>
+
+      <!-- Profile Tab -->
+      <section id="tab-profile" class="two-col-summary">
+        <div class="panel">
+          <h3 style="margin-top:0;">Profile Details</h3>
+          <form id="profile-form">
+            <div class="field">
+              <label for="prof-name">Full Name</label>
+              <input type="text" id="prof-name" required />
+            </div>
+            <div class="field">
+              <label for="prof-email">Email (Verified)</label>
+              <input type="email" id="prof-email" disabled />
+            </div>
+            <div class="field">
+              <label for="prof-phone">Phone</label>
+              <input type="tel" id="prof-phone" placeholder="+91 9876543210" />
+            </div>
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">Change Password</h3>
+          <form id="password-form">
+            <div class="field">
+              <label for="cur-pw">Current Password</label>
+              <input type="password" id="cur-pw" required />
+            </div>
+            <div class="field">
+              <label for="new-pw">New Password</label>
+              <input type="password" id="new-pw" placeholder="Min 8 chars, letters + numbers" required />
+            </div>
+            <button type="submit" class="btn btn-secondary">Update Password</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Addresses Tab -->
+      <section id="tab-addresses" class="hidden two-col-summary">
+        <div id="addresses-list"></div>
+        <div class="panel">
+          <h3 style="margin-top:0;">Add New Address</h3>
+          <form id="address-form">
+            <div class="form-grid">
+              <div class="field"><label>Label</label><input type="text" id="a-label" value="Home" /></div>
+              <div class="field"><label>Recipient Name</label><input type="text" id="a-name" required /></div>
+            </div>
+            <div class="field"><label>Phone</label><input type="tel" id="a-phone" required /></div>
+            <div class="field"><label>Address Line 1</label><input type="text" id="a-line1" required /></div>
+            <div class="field"><label>Address Line 2</label><input type="text" id="a-line2" /></div>
+            <div class="form-grid">
+              <div class="field">
+                <label>PIN Code (Auto-fills City & State)</label>
+                <input type="text" id="a-postal" inputmode="numeric" maxlength="6" placeholder="e.g. 380009" required />
+                <div id="a-pin-hint" class="pin-hint">Enter a 6-digit Indian PIN code</div>
+              </div>
+              <div class="field"><label>Country</label><input type="text" id="a-country" value="India" /></div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label>City</label><input type="text" id="a-city" required /></div>
+              <div class="field"><label>State</label><input type="text" id="a-state" required /></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Save Address</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Wishlist Tab -->
+      <section id="tab-wishlist" class="hidden">
+        <div id="wishlist-grid" class="products-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (async function () {
+      SM_UI.renderHeader();
+      SM_UI.renderFooter();
+
+      if (!SM_API.getToken() && !SM_API.getCachedUser()) {
+        window.location.href = "login.html?next=account.html";
+        return;
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          ["profile", "addresses", "wishlist"].forEach((t) => {
+            document.getElementById(`tab-${t}`).classList.toggle("hidden", btn.dataset.tab !== t);
+          });
+        });
+      });
+
+      document.getElementById("logout-btn").addEventListener("click", async () => {
+        try { await SM_API.post("/auth/logout"); } catch {}
+        SM_API.clearSession();
+        window.location.href = "index.html";
+      });
+
+      async function loadProfile() {
+        const res = await SM_API.get("/auth/me");
+        const u = res.data.user;
+        document.getElementById("prof-name").value = u.name || "";
+        document.getElementById("prof-email").value = u.email || "";
+        document.getElementById("prof-phone").value = u.phone || "";
+        SM_API.setSession(SM_API.getToken(), u);
+      }
+
+      async function loadAddresses() {
+        const res = await SM_API.get("/addresses");
+        const list = res.data || [];
+        const el = document.getElementById("addresses-list");
+        el.innerHTML = list.length
+          ? list
+              .map(
+                (a) => `
+              <div class="panel mb-2">
+                <div class="flex-between">
+                  <div><strong>${SM_UI.escapeHtml(a.recipient_name)}</strong> <span class="badge">${SM_UI.escapeHtml(a.label)}</span> ${a.is_default ? '<span class="badge green">Default</span>' : ""}</div>
+                  <button class="btn btn-danger btn-sm" data-del-addr="${SM_UI.escapeHtml(a.id)}">Delete</button>
+                </div>
+                <p class="text-muted" style="margin:0.5rem 0 0;font-size:0.9rem;">
+                  ${SM_UI.escapeHtml(a.address_line1)} ${SM_UI.escapeHtml(a.address_line2 || "")}<br>
+                  ${SM_UI.escapeHtml(a.city)}, ${SM_UI.escapeHtml(a.state)} — ${SM_UI.escapeHtml(a.postal_code)}, ${SM_UI.escapeHtml(a.country)}<br>
+                  Phone: ${SM_UI.escapeHtml(a.phone)}
+                </p>
+              </div>`
+              )
+              .join("")
+          : `<div class="empty-state"><h3>No saved addresses</h3><p>Add an address for faster checkout.</p></div>`;
+
+        document.querySelectorAll("[data-del-addr]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            try {
+              await SM_API.del(`/addresses/${encodeURIComponent(btn.dataset.delAddr)}`);
+              SM_UI.toast("Address removed.", "info");
+              loadAddresses();
+            } catch (err) {
+              SM_UI.toast(err.message, "error");
+            }
+          });
+        });
+      }
+
+      async function loadWishlist() {
+        const res = await SM_API.get("/wishlist");
+        const items = res.data || [];
+        const grid = document.getElementById("wishlist-grid");
+        grid.innerHTML = items.length
+          ? items.map(SM_UI.productCardHtml).join("")
+          : `<div class="empty-state" style="grid-column:1/-1;"><h3>Your wishlist is empty</h3><p>Tap the heart icon on any Hot Wheels model to save it here.</p></div>`;
+      }
+
+      document.getElementById("profile-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const res = await SM_API.patch("/auth/profile", {
+            name: document.getElementById("prof-name").value.trim(),
+            phone: document.getElementById("prof-phone").value.trim(),
+          });
+          SM_API.setSession(SM_API.getToken(), res.data.user);
+          SM_UI.toast("Profile updated!", "success");
+          SM_UI.renderHeader();
+        } catch (err) {
+          SM_UI.toast(err.message, "error");
+        }
+      });
+
+      document.getElementById("password-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const res = await SM_API.post("/auth/change-password", {
+            current_password: document.getElementById("cur-pw").value,
+            new_password: document.getElementById("new-pw").value,
+          });
+          SM_UI.toast(res.message || "Password changed!", "success");
+          e.target.reset();
+        } catch (err) {
+          SM_UI.toast(err.message, "error");
+        }
+      });
+
+      const aPin = document.getElementById("a-postal");
+      const aHint = document.getElementById("a-pin-hint");
+      if (aPin) {
+        aPin.addEventListener("input", async () => {
+          const pin = aPin.value.replace(/\D/g, "").slice(0, 6);
+          aPin.value = pin;
+          if (pin.length < 6) {
+            aHint.textContent = "Enter a 6-digit Indian PIN code";
+            aHint.className = "pin-hint";
+            return;
+          }
+          aHint.textContent = "Looking up city & state...";
+          aHint.className = "pin-hint";
+          try {
+            const resp = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+            const data = await resp.json();
+            const entry = Array.isArray(data) ? data[0] : null;
+            if (entry && entry.Status === "Success" && entry.PostOffice && entry.PostOffice.length) {
+              const po = entry.PostOffice[0];
+              document.getElementById("a-city").value = po.District || po.Block || po.Name || "";
+              document.getElementById("a-state").value = po.State || "";
+              aHint.textContent = `Detected: ${po.District || po.Name}, ${po.State}`;
+              aHint.className = "pin-hint ok";
+            } else {
+              aHint.textContent = "PIN code not found — enter manually.";
+              aHint.className = "pin-hint err";
+            }
+          } catch {
+            aHint.textContent = "Auto-lookup unavailable — enter manually.";
+            aHint.className = "pin-hint err";
+          }
+        });
+      }
+
+      document.getElementById("address-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await SM_API.post("/addresses", {
+            label: document.getElementById("a-label").value.trim() || "Home",
+            recipient_name: document.getElementById("a-name").value.trim(),
+            phone: document.getElementById("a-phone").value.trim(),
+            address_line1: document.getElementById("a-line1").value.trim(),
+            address_line2: document.getElementById("a-line2").value.trim(),
+            city: document.getElementById("a-city").value.trim(),
+            state: document.getElementById("a-state").value.trim(),
+            postal_code: document.getElementById("a-postal").value.trim(),
+            country: document.getElementById("a-country").value.trim() || "India",
+          });
+          SM_UI.toast("Address saved!", "success");
+          e.target.reset();
+          loadAddresses();
+        } catch (err) {
+          SM_UI.toast(err.message, "error");
+        }
+      });
+
+      try {
+        await Promise.all([loadProfile(), loadAddresses(), loadWishlist()]);
+      } catch (err) {
+        SM_UI.toast(err.message, "error");
+      }
+    })();
+  </script>
+</body>
+</html>

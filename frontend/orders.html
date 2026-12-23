@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders — SouthMoon Hot Wheels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">Order Tracking</div>
+          <h1 style="margin:0;font-size:2rem;font-weight:900;">My Orders</h1>
+          <p class="text-muted">View payment status, fulfilment stage, tracking details, and cancellation options.</p>
+        </div>
+        <a href="products.html" class="btn btn-secondary btn-sm">Shop More Models</a>
+      </div>
+
+      <div id="orders-root">
+        <p class="text-muted">Loading your orders...</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (function () {
+      SM_UI.renderHeader();
+      SM_UI.renderFooter();
+
+      const root = document.getElementById("orders-root");
+      if (!SM_API.getToken() && !SM_API.getCachedUser()) {
+        root.innerHTML = `<div class="empty-state"><h3>Please log in</h3><p>Sign in to view your Hot Wheels order history.</p><a href="login.html?next=orders.html" class="btn btn-primary mt-2">Log In</a></div>`;
+        return;
+      }
+
+      function renderStepper(orderStatus) {
+        if (orderStatus === "cancelled") {
+          return `<div class="alert error" style="margin:0.75rem 0;">This order has been cancelled.</div>`;
+        }
+        const steps = [
+          { key: "processing", label: "Order Confirmed", icon: "✓" },
+          { key: "packed", label: "Packed", icon: "📦" },
+          { key: "shipped", label: "Shipped", icon: "🚚" },
+          { key: "out_for_delivery", label: "Out for Delivery", icon: "🛵" },
+          { key: "delivered", label: "Delivered", icon: "🏁" },
+        ];
+        const idxMap = { pending: -1, processing: 0, packed: 1, shipped: 2, out_for_delivery: 3, delivered: 4 };
+        const currentIdx = idxMap[orderStatus] ?? 0;
+
+        return `
+          <div class="order-stepper">
+            ${steps
+              .map((s, i) => {
+                let cls = "";
+                if (i < currentIdx) cls = "done";
+                else if (i === currentIdx) cls = "current";
+                return `
+                  <div class="order-step ${cls}">
+                    <div class="step-dot">${i < currentIdx ? "✓" : s.icon}</div>
+                    <span>${s.label}</span>
+                  </div>`;
+              })
+              .join("")}
+          </div>`;
+      }
+
+      async function loadOrders() {
+        try {
+          const res = await SM_API.get("/orders");
+          const orders = res.data || [];
+          if (!orders.length) {
+            root.innerHTML = `<div class="empty-state"><h3>No orders yet</h3><p>Once you place an order, you can track it right here.</p><a href="products.html" class="btn btn-primary mt-2">Explore Hot Wheels</a></div>`;
+            return;
+          }
+
+          root.innerHTML = orders
+            .map((o) => {
+              const canCancel = ["pending", "processing"].includes(o.order_status);
+              const payMethod = String(o.payment_method || "razorpay").toUpperCase();
+              const etaDate = o.expected_delivery_date
+                ? new Date(o.expected_delivery_date)
+                : new Date(new Date(o.created_at).getTime() + 5 * 24 * 60 * 60 * 1000);
+              const etaStr = o.order_status === "delivered"
+                ? "Delivered"
+                : o.order_status === "cancelled"
+                ? "Cancelled"
+                : etaDate.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+              return `
+                <article class="panel mb-2">
+                  <div class="flex-between wrap" style="border-bottom:1px solid var(--border);padding-bottom:0.85rem;margin-bottom:0.9rem;">
+                    <div>
+                      <strong style="font-size:1.05rem;">Order ${SM_UI.escapeHtml(o.order_number)}</strong>
+                      <div class="text-muted" style="font-size:0.82rem;">Placed on ${SM_UI.formatDate(o.created_at)} • Mode: <strong>${SM_UI.escapeHtml(payMethod)}</strong> • 🚚 Expected: <strong>${SM_UI.escapeHtml(etaStr)}</strong></div>
+                    </div>
+                    <div class="flex gap-1 wrap" style="align-items:center;">
+                      <span>Payment: ${SM_UI.statusBadge(o.payment_status)}</span>
+                      <span>Status: ${SM_UI.statusBadge(o.order_status)}</span>
+                      <strong style="margin-left:0.5rem;color:var(--primary);">${SM_UI.formatPrice(o.total)}</strong>
+                    </div>
+                  </div>
+
+                  ${renderStepper(o.order_status)}
+
+                  <div class="table-wrap">
+                    <table>
+                      <thead><tr><th>Hot Wheels Model</th><th>Scale</th><th>Qty</th><th>Price</th></tr></thead>
+                      <tbody>
+                        ${(o.items_snapshot || [])
+                          .map(
+                            (it) => `<tr>
+                              <td><strong>${SM_UI.escapeHtml(it.name)}</strong><br><small class="text-muted">${SM_UI.escapeHtml(it.sku || "")}</small></td>
+                              <td>${SM_UI.escapeHtml(it.scale || "1:64")}</td>
+                              <td>${it.quantity}</td>
+                              <td>${SM_UI.formatPrice(it.line_total)}</td>
+                            </tr>`
+                          )
+                          .join("")}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="flex-between wrap mt-2" style="font-size:0.86rem;">
+                    <div class="text-muted">
+                      <strong>Ship To:</strong> ${SM_UI.escapeHtml(o.address_snapshot?.recipient_name || "")},
+                      ${SM_UI.escapeHtml(o.address_snapshot?.city || "")}, ${SM_UI.escapeHtml(o.address_snapshot?.state || "")}
+                      ${o.tracking_number ? ` • <strong>Tracking:</strong> ${SM_UI.escapeHtml(o.tracking_carrier || "Courier")} ${SM_UI.escapeHtml(o.tracking_number)}` : ""}
+                    </div>
+                    ${canCancel ? `<button class="btn btn-danger btn-sm" data-cancel="${SM_UI.escapeHtml(o.id)}">Cancel Order</button>` : ""}
+                  </div>
+                </article>`;
+            })
+            .join("");
+
+          document.querySelectorAll("[data-cancel]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              if (!confirm("Cancel this order? Stock will be restored if already reserved.")) return;
+              try {
+                const r = await SM_API.post(`/orders/${encodeURIComponent(btn.dataset.cancel)}/cancel`);
+                SM_UI.toast(r.message || "Order cancelled.", "info");
+                loadOrders();
+              } catch (err) {
+                SM_UI.toast(err.message, "error");
+              }
+            });
+          });
+        } catch (err) {
+          root.innerHTML = `<div class="alert error">${SM_UI.escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      loadOrders();
+    })();
+  </script>
+</body>
+</html>

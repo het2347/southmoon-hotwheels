@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SouthMoon — Hot Wheels Die-Cast & Track Sets Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="eyebrow">🏁 Hot Wheels Specialists Only</div>
+            <h1>Build Your Dream <span class="highlight">Hot Wheels</span> Garage.</h1>
+            <p class="lead">
+              SouthMoon is dedicated exclusively to authentic Hot Wheels die-cast cars, Car Culture Premiums, numbered Collector Editions, Special Series, and official Track Sets.
+            </p>
+            <div class="hero-actions">
+              <a href="products.html" class="btn btn-primary">Shop All Models →</a>
+              <a href="products.html?category=collector-editions" class="btn btn-secondary">Collector Editions</a>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat">
+                <strong>100%</strong>
+                <span>Hot Wheels Authentic</span>
+              </div>
+              <div class="hero-stat">
+                <strong>5</strong>
+                <span>Curated Collections</span>
+              </div>
+              <div class="hero-stat">
+                <strong>OTP + Razorpay</strong>
+                <span>Verified & Secure</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <img src="assets/images/hero-hotwheels.jpg" alt="Hot Wheels collector die-cast showcase" />
+            <div class="hero-visual-tag">
+              <div>
+                <div style="font-size:0.75rem;color:var(--accent);font-weight:700;">FEATURED DROP</div>
+                <strong>Car Culture & Boulevard Series</strong>
+              </div>
+              <a href="products.html?category=premium" class="btn btn-primary btn-sm">Explore</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="eyebrow">Browse by Lineup</div>
+            <h2>Hot Wheels Collections</h2>
+            <p>Strictly Hot Wheels — organized for racers, enthusiasts, and collectors.</p>
+          </div>
+          <a href="products.html" class="btn btn-secondary btn-sm">View Catalog</a>
+        </div>
+        <div id="collections-grid" class="collections-grid">
+          <p class="text-muted">Loading collections...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="eyebrow">Just Unboxed</div>
+            <h2>New Arrivals</h2>
+            <p>Fresh cases and limited-stock castings added to the garage.</p>
+          </div>
+          <a href="products.html?sort=newest" class="btn btn-secondary btn-sm">See All New</a>
+        </div>
+        <div id="new-arrivals-grid" class="products-grid">
+          <p class="text-muted">Loading new arrivals...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="eyebrow">Collector Favorites</div>
+            <h2>Popular Models</h2>
+            <p>Most-loved Hot Wheels castings ordered by the SouthMoon community.</p>
+          </div>
+          <a href="products.html?sort=popular" class="btn btn-secondary btn-sm">Shop Popular</a>
+        </div>
+        <div id="popular-grid" class="products-grid">
+          <p class="text-muted">Loading popular models...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="feedback-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="eyebrow">Collector Voices</div>
+            <h2>Feedback, Ratings & Reviews</h2>
+            <p>Rate your SouthMoon Hot Wheels experience and see what fellow collectors say.</p>
+          </div>
+        </div>
+        <div class="feedback-grid">
+          <div class="panel">
+            <div id="store-rating-summary" class="rating-overview"></div>
+            <div id="feedback-list">
+              <p class="text-muted">Loading collector feedback...</p>
+            </div>
+          </div>
+          <div class="panel">
+            <h3 style="margin-top:0;">Leave a Rating & Feedback</h3>
+            <form id="store-feedback-form">
+              <div class="field">
+                <label>Your Rating</label>
+                <div class="star-picker" id="fb-star-picker" role="radiogroup" aria-label="Star rating">
+                  <button type="button" data-star="1" aria-label="1 star">★</button>
+                  <button type="button" data-star="2" aria-label="2 stars">★</button>
+                  <button type="button" data-star="3" aria-label="3 stars">★</button>
+                  <button type="button" data-star="4" aria-label="4 stars">★</button>
+                  <button type="button" data-star="5" aria-label="5 stars">★</button>
+                </div>
+                <input type="hidden" id="fb-rating" value="5" />
+              </div>
+              <div class="field">
+                <label for="fb-name">Your Name</label>
+                <input type="text" id="fb-name" placeholder="Your name (auto-filled if logged in)" />
+              </div>
+              <div class="field">
+                <label for="fb-category">Topic</label>
+                <select id="fb-category">
+                  <option value="Product Quality">Product Quality</option>
+                  <option value="Packaging & Condition">Packaging & Condition</option>
+                  <option value="Website Experience">Website Experience</option>
+                  <option value="Delivery Speed">Delivery Speed</option>
+                  <option value="Customer Support">Customer Support</option>
+                  <option value="General">General</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="fb-comment">Feedback / Review</label>
+                <textarea id="fb-comment" rows="3" placeholder="Tell us about your Hot Wheels order or browsing experience..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Submit Feedback</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:1.5rem;flex-wrap:wrap;background:linear-gradient(120deg,#e0f2fe,#ffffff);border-color:#bae6fd;">
+          <div>
+            <div class="eyebrow">First-Order Perk</div>
+            <h2 style="margin:0 0 0.35rem;">Save 10% With Code <span style="color:var(--primary);">WELCOME10</span></h2>
+            <p class="text-muted" style="margin:0;">Valid on Hot Wheels orders ₹500 and above. Or use <strong>TRACK200</strong> for ₹200 off orders ₹1,500+.</p>
+          </div>
+          <a href="signup.html" class="btn btn-primary">Create Collector Account</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (async function () {
+      SM_UI.renderHeader("home");
+      SM_UI.renderFooter();
+
+      const colGrid = document.getElementById("collections-grid");
+      const newGrid = document.getElementById("new-arrivals-grid");
+      const popGrid = document.getElementById("popular-grid");
+      const fallback = window.SOUTHMOON_CONFIG.DEFAULT_CAR_IMAGE;
+
+      try {
+        const [cats, newArr, pop] = await Promise.all([
+          SM_API.get("/categories"),
+          SM_API.get("/products?new_arrival=true&limit=4"),
+          SM_API.get("/products?sort=popular&limit=4"),
+        ]);
+
+        colGrid.innerHTML = (cats.data || [])
+          .map(
+            (c) => `
+            <a href="products.html?category=${encodeURIComponent(c.slug)}" class="collection-card">
+              <img src="${SM_UI.escapeHtml(c.image_url || fallback)}" alt="${SM_UI.escapeHtml(c.name)}" loading="lazy" onerror="this.src='${fallback}'">
+              <div class="body">
+                <h3>${SM_UI.escapeHtml(c.name)}</h3>
+                <span>${c.product_count || 0} model(s)</span>
+              </div>
+            </a>`
+          )
+          .join("") || `<div class="empty-state"><p>No collections found yet. Run seed.py to populate.</p></div>`;
+
+        newGrid.innerHTML = (newArr.data || []).length
+          ? newArr.data.map(SM_UI.productCardHtml).join("")
+          : `<div class="empty-state"><p>No new arrivals found.</p></div>`;
+
+        popGrid.innerHTML = (pop.data || []).length
+          ? pop.data.map(SM_UI.productCardHtml).join("")
+          : `<div class="empty-state"><p>No popular models found.</p></div>`;
+      } catch (err) {
+        colGrid.innerHTML = `<div class="alert error">${SM_UI.escapeHtml(err.message)}</div>`;
+        newGrid.innerHTML = "";
+        popGrid.innerHTML = "";
+      }
+
+      // Interactive star picker & store feedback
+      const fbRatingInput = document.getElementById("fb-rating");
+      const fbStars = document.querySelectorAll("#fb-star-picker button");
+      const fbNameInput = document.getElementById("fb-name");
+      const cachedUser = SM_API.getCachedUser();
+      if (cachedUser && cachedUser.name && fbNameInput) {
+        fbNameInput.value = cachedUser.name;
+      }
+
+      function paintStars(val) {
+        fbStars.forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.star) <= Number(val));
+        });
+      }
+      paintStars(5);
+      fbStars.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          fbRatingInput.value = btn.dataset.star;
+          paintStars(btn.dataset.star);
+        });
+        btn.addEventListener("mouseenter", () => paintStars(btn.dataset.star));
+      });
+      document.getElementById("fb-star-picker").addEventListener("mouseleave", () => {
+        paintStars(fbRatingInput.value);
+      });
+
+      async function loadFeedback() {
+        const sumEl = document.getElementById("store-rating-summary");
+        const listEl = document.getElementById("feedback-list");
+        try {
+          const res = await SM_API.get("/feedback");
+          const { items, summary } = res.data;
+          const avg = Number(summary.average || 0);
+          const total = Number(summary.total || 0);
+          const full = Math.round(avg);
+          const barsHtml = [5, 4, 3, 2, 1]
+            .map((star) => {
+              const count = Number((summary.breakdown && summary.breakdown[String(star)]) || 0);
+              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+              return `
+                <div class="rating-bar-row">
+                  <span>${star} ★</span>
+                  <div class="rating-bar-track"><div class="rating-bar-fill" style="width:${pct}%"></div></div>
+                  <span>${count}</span>
+                </div>`;
+            })
+            .join("");
+
+          sumEl.innerHTML = `
+            <div class="rating-big">
+              <strong>${total ? avg.toFixed(1) : "—"}</strong>
+              <div class="stars">${"★".repeat(full)}${"☆".repeat(5 - full)}</div>
+              <small class="text-muted">${total} review(s)</small>
+            </div>
+            <div class="rating-bars">${barsHtml}</div>
+          `;
+
+          listEl.innerHTML = items.length
+            ? items
+                .slice(0, 6)
+                .map(
+                  (f) => `
+                <div class="feedback-card">
+                  <div class="flex-between wrap">
+                    <div>
+                      <strong>${SM_UI.escapeHtml(f.author_name || "Collector")}</strong>
+                      ${f.is_verified ? '<span class="badge green" style="margin-left:0.35rem;">Verified</span>' : ""}
+                      <span class="badge" style="margin-left:0.35rem;">${SM_UI.escapeHtml(f.category || "General")}</span>
+                    </div>
+                    <span class="feedback-stars">${"★".repeat(f.rating)}${"☆".repeat(5 - f.rating)}</span>
+                  </div>
+                  <p style="margin:0.4rem 0 0.25rem;color:var(--text-soft);">${SM_UI.escapeHtml(f.comment)}</p>
+                  <small class="text-muted">${SM_UI.formatDate(f.created_at)}</small>
+                </div>`
+                )
+                .join("")
+            : `<p class="text-muted" style="margin:0;">No collector feedback yet. Be the first to rate SouthMoon!</p>`;
+        } catch (err) {
+          listEl.innerHTML = `<div class="alert error">${SM_UI.escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      document.getElementById("store-feedback-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {
+          rating: Number(fbRatingInput.value),
+          name: fbNameInput.value.trim(),
+          category: document.getElementById("fb-category").value,
+          comment: document.getElementById("fb-comment").value.trim(),
+        };
+        try {
+          const res = await SM_API.post("/feedback", payload);
+          SM_UI.toast(res.message || "Thanks for your feedback!", "success");
+          document.getElementById("fb-comment").value = "";
+          fbRatingInput.value = "5";
+          paintStars(5);
+          loadFeedback();
+        } catch (err) {
+          SM_UI.toast(err.message || "Could not submit feedback.", "error");
+        }
+      });
+
+      loadFeedback();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — SouthMoon Hot Wheels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+  <link rel="stylesheet" href="assets/css/admin.css?v=3" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">Protected Server-Role Panel</div>
+          <h1 style="margin:0;font-size:2rem;font-weight:900;">Admin Dashboard</h1>
+          <p class="text-muted">Manage Hot Wheels inventory, collections, coupons, orders, and store metrics.</p>
+        </div>
+      </div>
+
+      <div id="admin-gate"></div>
+
+      <div id="admin-app" class="hidden">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="overview">Overview</button>
+          <button class="tab-btn" data-tab="products">Products</button>
+          <button class="tab-btn" data-tab="categories">Collections</button>
+          <button class="tab-btn" data-tab="coupons">Coupons</button>
+          <button class="tab-btn" data-tab="orders">Orders</button>
+        </div>
+
+        <!-- Overview -->
+        <section id="tab-overview">
+          <div class="kpi-grid" id="kpi-grid"></div>
+          <div class="admin-split">
+            <div class="panel">
+              <h3 style="margin-top:0;">Recent Orders</h3>
+              <div class="table-wrap" id="recent-orders-table"></div>
+            </div>
+            <div class="panel">
+              <h3 style="margin-top:0;">Low Stock Alerts (≤ 5)</h3>
+              <div class="table-wrap" id="low-stock-table"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Products -->
+        <section id="tab-products" class="hidden">
+          <div class="admin-split">
+            <div class="panel">
+              <h3 style="margin-top:0;">All Hot Wheels Products</h3>
+              <div class="table-wrap" id="admin-products-table"></div>
+            </div>
+            <div class="panel">
+              <h3 style="margin-top:0;">Add / Update Model</h3>
+              <form id="product-form">
+                <input type="hidden" id="p-id" />
+                <div class="field"><label>Model Name</label><input type="text" id="p-name" required /></div>
+                <div class="form-grid">
+                  <div class="field"><label>SKU</label><input type="text" id="p-sku" required /></div>
+                  <div class="field"><label>Collection</label><select id="p-category" required></select></div>
+                </div>
+                <div class="form-grid">
+                  <div class="field"><label>Series</label><input type="text" id="p-series" value="HW Exotics" /></div>
+                  <div class="field"><label>Scale</label><input type="text" id="p-scale" value="1:64" /></div>
+                </div>
+                <div class="form-grid">
+                  <div class="field"><label>Price (₹)</label><input type="number" step="0.01" id="p-price" required /></div>
+                  <div class="field"><label>Stock</label><input type="number" id="p-stock" required /></div>
+                </div>
+                <div class="field"><label>Packaging / Condition Notes</label><input type="text" id="p-condition" placeholder="Factory sealed blister card" /></div>
+                <div class="field"><label>Image URLs (one per line)</label><textarea id="p-images" rows="2" placeholder="https://..."></textarea></div>
+                <div class="field"><label>Description</label><textarea id="p-desc" rows="2"></textarea></div>
+                <div class="flex gap-1">
+                  <button type="submit" class="btn btn-primary" style="flex:1;">Save Product</button>
+                  <button type="button" id="p-reset" class="btn btn-secondary">Clear</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Collections -->
+        <section id="tab-categories" class="hidden">
+          <div class="admin-split">
+            <div class="panel">
+              <h3 style="margin-top:0;">Hot Wheels Collections</h3>
+              <div class="table-wrap" id="admin-cats-table"></div>
+            </div>
+            <div class="panel">
+              <h3 style="margin-top:0;">Add Collection</h3>
+              <form id="cat-form">
+                <div class="field"><label>Name</label><input type="text" id="c-name" placeholder="Team Transport" required /></div>
+                <div class="field"><label>Description</label><textarea id="c-desc" rows="2"></textarea></div>
+                <div class="field"><label>Image URL</label><input type="url" id="c-img" placeholder="https://..." /></div>
+                <button type="submit" class="btn btn-primary btn-block">Create Collection</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Coupons -->
+        <section id="tab-coupons" class="hidden">
+          <div class="admin-split">
+            <div class="panel">
+              <h3 style="margin-top:0;">Active & Past Coupons</h3>
+              <div class="table-wrap" id="admin-coupons-table"></div>
+            </div>
+            <div class="panel">
+              <h3 style="margin-top:0;">Create Coupon</h3>
+              <form id="coupon-create-form">
+                <div class="field"><label>Code</label><input type="text" id="cp-code" placeholder="DROP15" required /></div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label>Type</label>
+                    <select id="cp-type">
+                      <option value="percent">Percent (%)</option>
+                      <option value="flat">Flat (₹)</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>Value</label><input type="number" step="0.01" id="cp-value" required /></div>
+                </div>
+                <div class="form-grid">
+                  <div class="field"><label>Min Order (₹)</label><input type="number" id="cp-min" value="500" /></div>
+                  <div class="field"><label>Usage Limit</label><input type="number" id="cp-limit" value="100" /></div>
+                </div>
+                <div class="field"><label>Description</label><input type="text" id="cp-desc" placeholder="15% off collector drops" /></div>
+                <button type="submit" class="btn btn-primary btn-block">Create Coupon</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Orders -->
+        <section id="tab-orders" class="hidden">
+          <div class="panel">
+            <div class="flex-between wrap mb-2">
+              <h3 style="margin:0;">Manage Customer Orders</h3>
+              <select id="ord-filter" class="status-select">
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="processing">Processing</option>
+                <option value="packed">Packed</option>
+                <option value="shipped">Shipped</option>
+                <option value="out_for_delivery">Out for Delivery</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div class="table-wrap" id="admin-orders-table"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (async function () {
+      SM_UI.renderHeader("admin");
+      SM_UI.renderFooter();
+
+      const gate = document.getElementById("admin-gate");
+      const app = document.getElementById("admin-app");
+
+      try {
+        const analytics = await SM_API.get("/admin/analytics");
+        app.classList.remove("hidden");
+        renderOverview(analytics.data);
+      } catch (err) {
+        gate.innerHTML = `<div class="alert error"><strong>Access Denied:</strong> ${SM_UI.escapeHtml(err.message)} <a href="login.html?next=admin.html" style="text-decoration:underline;margin-left:0.5rem;">Sign in as Admin</a></div>`;
+        return;
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const tab = btn.dataset.tab;
+          ["overview", "products", "categories", "coupons", "orders"].forEach((t) => {
+            document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+          });
+          if (tab === "overview") loadOverview();
+          if (tab === "products") loadProducts();
+          if (tab === "categories") loadCategories();
+          if (tab === "coupons") loadCoupons();
+          if (tab === "orders") loadOrders();
+        });
+      });
+
+      function renderOverview(d) {
+        document.getElementById("kpi-grid").innerHTML = `
+          <div class="kpi-card"><small>Paid Revenue</small><strong>${SM_UI.formatPrice(d.total_revenue)}</strong></div>
+          <div class="kpi-card"><small>Total Orders</small><strong>${d.total_orders}</strong></div>
+          <div class="kpi-card"><small>Pending / Active</small><strong>${d.pending_orders}</strong></div>
+          <div class="kpi-card"><small>Low Stock Models</small><strong>${d.low_stock_count}</strong></div>
+        `;
+        document.getElementById("recent-orders-table").innerHTML = d.recent_orders.length
+          ? `<table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody>
+              ${d.recent_orders.map((o) => `<tr><td>${SM_UI.escapeHtml(o.order_number)}</td><td>${SM_UI.escapeHtml(o.user_name || o.user_email)}</td><td>${SM_UI.formatPrice(o.total)}</td><td>${SM_UI.statusBadge(o.order_status)}</td></tr>`).join("")}
+            </tbody></table>`
+          : `<p class="text-muted">No orders yet.</p>`;
+
+        document.getElementById("low-stock-table").innerHTML = d.low_stock_products.length
+          ? `<table><thead><tr><th>Model</th><th>SKU</th><th>Stock</th></tr></thead><tbody>
+              ${d.low_stock_products.map((p) => `<tr><td>${SM_UI.escapeHtml(p.name)}</td><td>${SM_UI.escapeHtml(p.sku)}</td><td><span class="badge red">${p.stock}</span></td></tr>`).join("")}
+            </tbody></table>`
+          : `<p class="text-muted">All models are well stocked.</p>`;
+      }
+
+      async function loadOverview() {
+        const res = await SM_API.get("/admin/analytics");
+        renderOverview(res.data);
+      }
+
+      async function loadCategories() {
+        const res = await SM_API.get("/admin/categories");
+        const cats = res.data || [];
+        const select = document.getElementById("p-category");
+        select.innerHTML = cats.map((c) => `<option value="${SM_UI.escapeHtml(c.slug)}">${SM_UI.escapeHtml(c.name)}</option>`).join("");
+        document.getElementById("admin-cats-table").innerHTML = `
+          <table><thead><tr><th>Name</th><th>Slug</th><th>Status</th></tr></thead><tbody>
+            ${cats.map((c) => `<tr><td><strong>${SM_UI.escapeHtml(c.name)}</strong></td><td>${SM_UI.escapeHtml(c.slug)}</td><td>${SM_UI.statusBadge(c.is_active ? "active" : "inactive")}</td></tr>`).join("")}
+          </tbody></table>`;
+      }
+
+      let cachedProducts = [];
+      async function loadProducts() {
+        await loadCategories();
+        const res = await SM_API.get("/admin/products");
+        cachedProducts = res.data || [];
+        const fallback = window.SOUTHMOON_CONFIG.DEFAULT_CAR_IMAGE;
+        document.getElementById("admin-products-table").innerHTML = `
+          <table><thead><tr><th>Img</th><th>Model</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody>
+            ${cachedProducts
+              .map(
+                (p) => `<tr>
+                  <td><img class="thumb-sm" src="${SM_UI.escapeHtml((p.image_urls && p.image_urls[0]) || fallback)}" onerror="this.src='${fallback}'"></td>
+                  <td><strong>${SM_UI.escapeHtml(p.name)}</strong><br><small class="text-muted">${SM_UI.escapeHtml(p.sku)} • ${SM_UI.escapeHtml(p.category_slug)}</small></td>
+                  <td>${SM_UI.formatPrice(p.price)}</td>
+                  <td>${p.stock <= 5 ? `<span class="badge red">${p.stock}</span>` : p.stock}</td>
+                  <td>
+                    <button class="btn btn-secondary btn-sm" data-edit-p="${SM_UI.escapeHtml(p.id)}">Edit</button>
+                    <button class="btn btn-danger btn-sm" data-del-p="${SM_UI.escapeHtml(p.id)}">Del</button>
+                  </td>
+                </tr>`
+              )
+              .join("")}
+          </tbody></table>`;
+
+        document.querySelectorAll("[data-edit-p]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = cachedProducts.find((x) => x.id === btn.dataset.editP);
+            if (!p) return;
+            document.getElementById("p-id").value = p.id;
+            document.getElementById("p-name").value = p.name;
+            document.getElementById("p-sku").value = p.sku;
+            document.getElementById("p-category").value = p.category_slug;
+            document.getElementById("p-series").value = p.series || "";
+            document.getElementById("p-scale").value = p.scale || "1:64";
+            document.getElementById("p-price").value = p.price;
+            document.getElementById("p-stock").value = p.stock;
+            document.getElementById("p-condition").value = p.condition_note || "";
+            document.getElementById("p-images").value = (p.image_urls || []).join("\n");
+            document.getElementById("p-desc").value = p.description || "";
+          });
+        });
+
+        document.querySelectorAll("[data-del-p]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            if (!confirm("Delete this Hot Wheels product?")) return;
+            await SM_API.del(`/admin/products/${encodeURIComponent(btn.dataset.delP)}`);
+            SM_UI.toast("Product deleted.", "info");
+            loadProducts();
+          });
+        });
+      }
+
+      document.getElementById("p-reset").addEventListener("click", () => {
+        document.getElementById("product-form").reset();
+        document.getElementById("p-id").value = "";
+      });
+
+      document.getElementById("product-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("p-id").value;
+        const payload = {
+          name: document.getElementById("p-name").value.trim(),
+          sku: document.getElementById("p-sku").value.trim(),
+          category_slug: document.getElementById("p-category").value,
+          series: document.getElementById("p-series").value.trim(),
+          scale: document.getElementById("p-scale").value.trim(),
+          price: Number(document.getElementById("p-price").value),
+          stock: Number(document.getElementById("p-stock").value),
+          condition_note: document.getElementById("p-condition").value.trim(),
+          image_urls: document.getElementById("p-images").value.trim(),
+          description: document.getElementById("p-desc").value.trim(),
+        };
+        try {
+          if (id) await SM_API.patch(`/admin/products/${encodeURIComponent(id)}`, payload);
+          else await SM_API.post("/admin/products", payload);
+          SM_UI.toast(id ? "Product updated!" : "Product created!", "success");
+          document.getElementById("product-form").reset();
+          document.getElementById("p-id").value = "";
+          loadProducts();
+        } catch (err) {
+          SM_UI.toast(err.message, "error");
+        }
+      });
+
+      document.getElementById("cat-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await SM_API.post("/admin/categories", {
+            name: document.getElementById("c-name").value.trim(),
+            description: document.getElementById("c-desc").value.trim(),
+            image_url: document.getElementById("c-img").value.trim(),
+          });
+          SM_UI.toast("Collection created!", "success");
+          e.target.reset();
+          loadCategories();
+        } catch (err) {
+          SM_UI.toast(err.message, "error");
+        }
+      });
+
+      async function loadCoupons() {
+        const res = await SM_API.get("/admin/coupons");
+        const list = res.data || [];
+        document.getElementById("admin-coupons-table").innerHTML = list.length
+          ? `<table><thead><tr><th>Code</th><th>Discount</th><th>Min</th><th>Used</th><th>Action</th></tr></thead><tbody>
+              ${list.map((c) => `<tr>
+                <td><strong>${SM_UI.escapeHtml(c.code)}</strong></td>
+                <td>${c.discount_type === "percent" ? `${c.discount_value}%` : SM_UI.formatPrice(c.discount_value)}</td>
+                <td>${SM_UI.formatPrice(c.min_order)}</td>
+                <td>${c.used_count || 0} / ${c.usage_limit || "∞"}</td>
+                <td><button class="btn btn-danger btn-sm" data-del-cp="${SM_UI.escapeHtml(c.id)}">Del</button></td>
+              </tr>`).join("")}
+            </tbody></table>`
+          : `<p class="text-muted">No coupons created yet.</p>`;
+
+        document.querySelectorAll("[data-del-cp]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            await SM_API.del(`/admin/coupons/${encodeURIComponent(btn.dataset.delCp)}`);
+            SM_UI.toast("Coupon deleted.", "info");
+            loadCoupons();
+          });
+        });
+      }
+
+      document.getElementById("coupon-create-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await SM_API.post("/admin/coupons", {
+            code: document.getElementById("cp-code").value.trim().toUpperCase(),
+            discount_type: document.getElementById("cp-type").value,
+            discount_value: Number(document.getElementById("cp-value").value),
+            min_order: Number(document.getElementById("cp-min").value || 0),
+            usage_limit: Number(document.getElementById("cp-limit").value || 100),
+            description: document.getElementById("cp-desc").value.trim(),
+          });
+          SM_UI.toast("Coupon created!", "success");
+          e.target.reset();
+          loadCoupons();
+        } catch (err) {
+          SM_UI.toast(err.message, "error");
+        }
+      });
+
+      async function loadOrders() {
+        const filter = document.getElementById("ord-filter").value;
+        const res = await SM_API.get(`/admin/orders?status=${encodeURIComponent(filter)}`);
+        const list = res.data || [];
+        document.getElementById("admin-orders-table").innerHTML = list.length
+          ? `<table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Fulfilment</th><th>Tracking</th></tr></thead><tbody>
+              ${list
+                .map(
+                  (o) => `<tr>
+                    <td><strong>${SM_UI.escapeHtml(o.order_number)}</strong><br><small class="text-muted">${SM_UI.formatDate(o.created_at)}</small></td>
+                    <td>${SM_UI.escapeHtml(o.user_name || "")}<br><small class="text-muted">${SM_UI.escapeHtml(o.user_email || "")}</small></td>
+                    <td>${SM_UI.formatPrice(o.total)}</td>
+                    <td>${SM_UI.statusBadge(o.payment_status)}</td>
+                    <td>
+                      <select class="status-select" data-ord-status="${SM_UI.escapeHtml(o.id)}">
+                        ${["pending", "processing", "packed", "shipped", "out_for_delivery", "delivered", "cancelled"]
+                          .map((s) => `<option value="${s}" ${o.order_status === s ? "selected" : ""}>${s.replace(/_/g, " ")}</option>`)
+                          .join("")}
+                      </select>
+                    </td>
+                    <td>
+                      <input type="text" value="${SM_UI.escapeHtml(o.tracking_number || "")}" placeholder="AWB / Tracking #" data-ord-track="${SM_UI.escapeHtml(o.id)}"
+                        style="width:140px;padding:0.3rem 0.5rem;border-radius:6px;border:1px solid var(--border);background:var(--bg-input);color:var(--text);">
+                      <button class="btn btn-secondary btn-sm" data-save-ord="${SM_UI.escapeHtml(o.id)}">Save</button>
+                    </td>
+                  </tr>`
+                )
+                .join("")}
+            </tbody></table>`
+          : `<p class="text-muted">No orders match this filter.</p>`;
+
+        document.querySelectorAll("[data-save-ord]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const oid = btn.dataset.saveOrd;
+            const order_status = document.querySelector(`[data-ord-status='${oid}']`).value;
+            const tracking_number = document.querySelector(`[data-ord-track='${oid}']`).value.trim();
+            try {
+              await SM_API.patch(`/admin/orders/${encodeURIComponent(oid)}`, { order_status, tracking_number });
+              SM_UI.toast("Order updated!", "success");
+            } catch (err) {
+              SM_UI.toast(err.message, "error");
+            }
+          });
+        });
+      }
+
+      document.getElementById("ord-filter").addEventListener("change", loadOrders);
+    })();
+  </script>
+</body>
+</html>

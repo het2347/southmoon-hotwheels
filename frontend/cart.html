@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopping Cart — SouthMoon Hot Wheels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">Your Garage</div>
+          <h1 style="margin:0;font-size:2rem;font-weight:900;">Shopping Cart</h1>
+        </div>
+        <a href="products.html" class="btn btn-secondary btn-sm">Continue Shopping</a>
+      </div>
+
+      <div id="cart-root">
+        <p class="text-muted">Loading your cart...</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (function () {
+      SM_UI.renderHeader();
+      SM_UI.renderFooter();
+
+      const root = document.getElementById("cart-root");
+      const fallback = window.SOUTHMOON_CONFIG.DEFAULT_CAR_IMAGE;
+      let appliedCoupon = localStorage.getItem("southmoon_coupon") || "";
+
+      if (!SM_API.getToken() && !SM_API.getCachedUser()) {
+        root.innerHTML = `
+          <div class="empty-state">
+            <h3>Sign in to view your cart</h3>
+            <p>Your Hot Wheels selections are saved securely to your account.</p>
+            <a href="login.html?next=cart.html" class="btn btn-primary mt-2">Log In</a>
+          </div>`;
+        return;
+      }
+
+      async function loadCart() {
+        try {
+          const qs = appliedCoupon ? `?coupon=${encodeURIComponent(appliedCoupon)}` : "";
+          const res = await SM_API.get(`/cart${qs}`);
+          const cart = res.data;
+          const badge = document.getElementById("nav-cart-count");
+          if (badge) badge.textContent = String(cart.item_count || 0);
+
+          if (!cart.items || !cart.items.length) {
+            root.innerHTML = `
+              <div class="empty-state">
+                <h3>Your cart is empty</h3>
+                <p>Explore Mainline, Premium, Collector Editions, and Hot Wheels Track Sets.</p>
+                <a href="products.html" class="btn btn-primary mt-2">Browse Hot Wheels</a>
+              </div>`;
+            return;
+          }
+
+          root.innerHTML = `
+            <div class="two-col-summary">
+              <div class="panel">
+                ${cart.items
+                  .map(
+                    (it) => `
+                  <div class="cart-item">
+                    <a href="product-details.html?id=${encodeURIComponent(it.product_id)}">
+                      <img src="${SM_UI.escapeHtml(it.image_url || fallback)}" alt="${SM_UI.escapeHtml(it.name)}" onerror="this.src='${fallback}'">
+                    </a>
+                    <div>
+                      <a href="product-details.html?id=${encodeURIComponent(it.product_id)}" style="font-weight:700;">${SM_UI.escapeHtml(it.name)}</a>
+                      <div class="text-muted" style="font-size:0.82rem;">${SM_UI.escapeHtml(it.series)} • ${SM_UI.escapeHtml(it.scale)} • ${SM_UI.formatPrice(it.price)} each</div>
+                      ${!it.in_stock ? `<div class="badge red mt-1">Only ${it.stock} left in stock</div>` : ""}
+                    </div>
+                    <div class="cart-item-actions" style="text-align:right;">
+                      <div style="font-weight:800;margin-bottom:0.45rem;">${SM_UI.formatPrice(it.line_total)}</div>
+                      <div class="flex gap-1" style="justify-content:flex-end;align-items:center;">
+                        <div class="qty-control">
+                          <button data-qty="${it.quantity - 1}" data-pid="${SM_UI.escapeHtml(it.product_id)}">−</button>
+                          <span>${it.quantity}</span>
+                          <button data-qty="${it.quantity + 1}" data-pid="${SM_UI.escapeHtml(it.product_id)}">+</button>
+                        </div>
+                        <button class="btn btn-danger btn-sm" data-remove="${SM_UI.escapeHtml(it.product_id)}" title="Remove">✕</button>
+                      </div>
+                    </div>
+                  </div>`
+                  )
+                  .join("")}
+              </div>
+
+              <aside class="panel">
+                <h3 style="margin-top:0;">Order Summary</h3>
+                <form id="coupon-form" class="flex gap-1 mb-2">
+                  <input type="text" id="coupon-input" placeholder="Coupon (e.g. WELCOME10)" value="${SM_UI.escapeHtml(appliedCoupon)}"
+                    style="flex:1;padding:0.55rem 0.75rem;border-radius:8px;border:1px solid var(--border);background:var(--bg-input);color:var(--text);text-transform:uppercase;">
+                  <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+                </form>
+                ${cart.coupon_error ? `<div class="alert error" style="padding:0.55rem 0.75rem;font-size:0.82rem;">${SM_UI.escapeHtml(cart.coupon_error)}</div>` : ""}
+                ${cart.coupon_code ? `<div class="alert success" style="padding:0.55rem 0.75rem;font-size:0.82rem;">Applied <strong>${SM_UI.escapeHtml(cart.coupon_code)}</strong> <a href="#" id="clear-coupon" style="float:right;text-decoration:underline;">Remove</a></div>` : ""}
+
+                <div class="summary-row"><span>Subtotal (${cart.item_count} item(s))</span><span>${SM_UI.formatPrice(cart.subtotal)}</span></div>
+                ${cart.discount > 0 ? `<div class="summary-row" style="color:var(--success);"><span>Discount</span><span>−${SM_UI.formatPrice(cart.discount)}</span></div>` : ""}
+                <div class="summary-row"><span>GST (${Math.round(cart.tax_rate * 100)}%)</span><span>${SM_UI.formatPrice(cart.tax)}</span></div>
+                <div class="summary-row"><span>Shipping</span><span>${cart.shipping === 0 ? "FREE" : SM_UI.formatPrice(cart.shipping)}</span></div>
+                <div class="summary-row total"><span>Estimated Total</span><span>${SM_UI.formatPrice(cart.total)}</span></div>
+                <p class="text-muted" style="font-size:0.78rem;margin-top:0;">Final totals are always recalculated and verified on the server at checkout.</p>
+                <a href="checkout.html" class="btn btn-primary btn-block mt-2">Proceed to Checkout →</a>
+              </aside>
+            </div>
+          `;
+
+          document.querySelectorAll("[data-qty]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const pid = btn.dataset.pid;
+              const qty = Number(btn.dataset.qty);
+              try {
+                await SM_API.patch(`/cart/items/${encodeURIComponent(pid)}`, { quantity: qty });
+                loadCart();
+              } catch (err) {
+                SM_UI.toast(err.message, "error");
+              }
+            });
+          });
+
+          document.querySelectorAll("[data-remove]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              try {
+                await SM_API.del(`/cart/items/${encodeURIComponent(btn.dataset.remove)}`);
+                SM_UI.toast("Item removed.", "info");
+                loadCart();
+              } catch (err) {
+                SM_UI.toast(err.message, "error");
+              }
+            });
+          });
+
+          document.getElementById("coupon-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const code = document.getElementById("coupon-input").value.trim().toUpperCase();
+            if (!code) return;
+            try {
+              const r = await SM_API.post("/coupons/validate", { code });
+              appliedCoupon = code;
+              localStorage.setItem("southmoon_coupon", code);
+              SM_UI.toast(r.message || "Coupon applied!", "success");
+              loadCart();
+            } catch (err) {
+              appliedCoupon = "";
+              localStorage.removeItem("southmoon_coupon");
+              SM_UI.toast(err.message, "error");
+              loadCart();
+            }
+          });
+
+          const clearBtn = document.getElementById("clear-coupon");
+          if (clearBtn) {
+            clearBtn.addEventListener("click", (e) => {
+              e.preventDefault();
+              appliedCoupon = "";
+              localStorage.removeItem("southmoon_coupon");
+              loadCart();
+            });
+          }
+        } catch (err) {
+          root.innerHTML = `<div class="alert error">${SM_UI.escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      loadCart();
+    })();
+  </script>
+</body>
+</html>

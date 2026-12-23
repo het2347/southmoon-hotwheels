@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — SouthMoon Hot Wheels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="container">
+    <div class="auth-shell panel">
+      <div class="eyebrow">Welcome Back</div>
+      <h1 id="auth-title" style="margin:0 0 0.35rem;">Log In</h1>
+      <p id="auth-sub" class="text-muted" style="margin-top:0;">Access your SouthMoon orders, wishlist, and checkout.</p>
+
+      <div id="login-msg" class="alert hidden"></div>
+
+      <!-- Login Form -->
+      <form id="login-form">
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Your password" required />
+        </div>
+        <div class="flex-between mb-2">
+          <span></span>
+          <a href="#" id="show-forgot" style="font-size:0.85rem;color:var(--accent);">Forgot password?</a>
+        </div>
+        <button type="submit" id="btn-login" class="btn btn-primary btn-block">Log In</button>
+      </form>
+
+      <!-- Forgot Password Step 1 -->
+      <form id="forgot-form" class="hidden">
+        <div class="field">
+          <label for="forgot-email">Registered Email</label>
+          <input type="email" id="forgot-email" placeholder="you@example.com" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Send Reset OTP</button>
+        <button type="button" id="cancel-forgot" class="btn btn-secondary btn-block mt-1">← Back to Login</button>
+      </form>
+
+      <!-- Forgot Password Step 2 -->
+      <form id="reset-form" class="hidden">
+        <div class="field">
+          <label for="reset-otp">6-Digit Reset OTP</label>
+          <input type="text" id="reset-otp" inputmode="numeric" maxlength="6" placeholder="123456" required style="letter-spacing:0.3em;text-align:center;" />
+        </div>
+        <div class="field">
+          <label for="reset-password">New Password</label>
+          <input type="password" id="reset-password" placeholder="Min 8 chars, letters + numbers" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Reset Password</button>
+        <button type="button" id="cancel-reset" class="btn btn-secondary btn-block mt-1">← Back to Login</button>
+      </form>
+
+      <p class="text-center text-muted mt-3" style="font-size:0.9rem;">
+        New collector? <a href="signup.html" style="color:var(--accent);font-weight:700;">Create an account</a>
+      </p>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (function () {
+      SM_UI.renderHeader();
+      SM_UI.renderFooter();
+
+      const msgEl = document.getElementById("login-msg");
+      const loginForm = document.getElementById("login-form");
+      const forgotForm = document.getElementById("forgot-form");
+      const resetForm = document.getElementById("reset-form");
+      const title = document.getElementById("auth-title");
+      const sub = document.getElementById("auth-sub");
+      const nextUrl = new URLSearchParams(window.location.search).get("next") || "index.html";
+      let resetEmail = "";
+
+      function showMsg(text, type = "info") {
+        msgEl.textContent = text;
+        msgEl.className = `alert ${type}`;
+      }
+
+      function switchView(view) {
+        loginForm.classList.toggle("hidden", view !== "login");
+        forgotForm.classList.toggle("hidden", view !== "forgot");
+        resetForm.classList.toggle("hidden", view !== "reset");
+        if (view === "login") {
+          title.textContent = "Log In";
+          sub.textContent = "Access your SouthMoon orders, wishlist, and checkout.";
+        } else if (view === "forgot") {
+          title.textContent = "Forgot Password";
+          sub.textContent = "We'll email you a 6-digit one-time reset code.";
+        } else {
+          title.textContent = "Reset Password";
+          sub.textContent = "Enter the OTP sent to your email and choose a new password.";
+        }
+      }
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const btn = document.getElementById("btn-login");
+        btn.disabled = true;
+        try {
+          const res = await SM_API.post("/auth/login", { email, password });
+          SM_API.setSession(res.data.token, res.data.user);
+          showMsg("Logged in! Redirecting...", "success");
+          const target = res.data.user.role === "admin" && nextUrl === "index.html" ? "admin.html" : nextUrl;
+          setTimeout(() => { window.location.href = target; }, 500);
+        } catch (err) {
+          showMsg(err.message || "Invalid email or password.", "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("show-forgot").addEventListener("click", (e) => {
+        e.preventDefault();
+        msgEl.className = "alert hidden";
+        switchView("forgot");
+      });
+      document.getElementById("cancel-forgot").addEventListener("click", () => switchView("login"));
+      document.getElementById("cancel-reset").addEventListener("click", () => switchView("login"));
+
+      forgotForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        resetEmail = document.getElementById("forgot-email").value.trim();
+        try {
+          const res = await SM_API.post("/auth/forgot-password", { email: resetEmail });
+          showMsg(res.message || "Reset code sent if email exists.", "success");
+          switchView("reset");
+        } catch (err) {
+          showMsg(err.message || "Could not send reset code.", "error");
+        }
+      });
+
+      resetForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const otp = document.getElementById("reset-otp").value.trim();
+        const new_password = document.getElementById("reset-password").value;
+        try {
+          const res = await SM_API.post("/auth/reset-password", { email: resetEmail, otp, new_password });
+          showMsg(res.message || "Password reset! Please log in.", "success");
+          switchView("login");
+        } catch (err) {
+          showMsg(err.message || "Could not reset password.", "error");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

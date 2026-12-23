@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout — SouthMoon Hot Wheels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">Secure Checkout</div>
+          <h1 style="margin:0;font-size:2rem;font-weight:900;">Checkout</h1>
+        </div>
+        <a href="cart.html" class="btn btn-secondary btn-sm">← Back to Cart</a>
+      </div>
+
+      <div id="checkout-msg" class="alert hidden"></div>
+
+      <div id="checkout-confirmed" class="panel hidden text-center" style="max-width:620px;margin:1.5rem auto;padding:2.25rem;">
+        <div style="font-size:3rem;">🎉</div>
+        <h2 id="conf-title" style="margin:0.5rem 0;">Order Confirmed!</h2>
+        <p id="conf-sub" class="text-muted"></p>
+        <div id="conf-eta" class="alert info" style="display:inline-block;margin:0.75rem auto;padding:0.65rem 1.15rem;font-weight:700;"></div>
+
+        <div class="panel mt-2" style="text-align:left;background:var(--bg-input);border-color:var(--border);">
+          <h3 style="margin:0 0 0.25rem;">How was your checkout experience?</h3>
+          <p class="text-muted" style="margin:0 0 0.75rem;font-size:0.86rem;">Leave a quick rating & review to help fellow Hot Wheels collectors.</p>
+          <form id="post-order-review-form">
+            <div class="star-picker mb-2" id="po-star-picker" role="radiogroup" aria-label="Order experience rating">
+              <button type="button" data-pstar="1" aria-label="1 star">★</button>
+              <button type="button" data-pstar="2" aria-label="2 stars">★</button>
+              <button type="button" data-pstar="3" aria-label="3 stars">★</button>
+              <button type="button" data-pstar="4" aria-label="4 stars">★</button>
+              <button type="button" data-pstar="5" aria-label="5 stars">★</button>
+            </div>
+            <input type="hidden" id="po-rating" value="5" />
+            <div class="field">
+              <textarea id="po-comment" rows="2" placeholder="Share a quick review (e.g. smooth checkout, great Hot Wheels selection!)" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" id="po-submit-btn">Submit Review</button>
+          </form>
+          <div id="po-review-done" class="alert success hidden mt-2" style="margin-bottom:0;">Thanks for your review! ⭐</div>
+        </div>
+
+        <div class="flex gap-1 wrap" style="justify-content:center;margin-top:1.5rem;">
+          <a href="orders.html" class="btn btn-primary">Track Order →</a>
+          <a href="products.html" class="btn btn-secondary">Continue Shopping</a>
+        </div>
+      </div>
+
+      <div id="checkout-root" class="two-col-summary">
+        <div class="panel">
+          <h3 style="margin-top:0;">1. Delivery Address</h3>
+          <div id="saved-addresses" class="mb-2"></div>
+
+          <details id="new-addr-details" open>
+            <summary style="cursor:pointer;font-weight:700;margin-bottom:0.85rem;color:var(--primary);">+ Enter a new delivery address</summary>
+            <div class="form-grid">
+              <div class="field">
+                <label for="addr-name">Recipient Name</label>
+                <input type="text" id="addr-name" placeholder="Full Name" />
+              </div>
+              <div class="field">
+                <label for="addr-phone">Phone Number</label>
+                <input type="tel" id="addr-phone" placeholder="+91 9876543210" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="addr-line1">Address Line 1</label>
+              <input type="text" id="addr-line1" placeholder="House / Flat, Street" />
+            </div>
+            <div class="field">
+              <label for="addr-line2">Address Line 2 (Optional)</label>
+              <input type="text" id="addr-line2" placeholder="Landmark, Area" />
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="addr-postal">PIN Code (Auto-fills City & State)</label>
+                <input type="text" id="addr-postal" inputmode="numeric" maxlength="6" placeholder="e.g. 380009" />
+                <div id="pin-hint" class="pin-hint">Enter a 6-digit Indian PIN code</div>
+              </div>
+              <div class="field">
+                <label for="addr-country">Country</label>
+                <input type="text" id="addr-country" value="India" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="addr-city">City</label>
+                <input type="text" id="addr-city" placeholder="Auto-filled from PIN" />
+              </div>
+              <div class="field">
+                <label for="addr-state">State</label>
+                <input type="text" id="addr-state" placeholder="Auto-filled from PIN" />
+              </div>
+            </div>
+          </details>
+
+          <div class="field mt-2">
+            <label for="order-notes">Delivery / Collector Packaging Notes (Optional)</label>
+            <textarea id="order-notes" rows="2" placeholder="e.g. Please pack blister card with extra bubble wrap"></textarea>
+          </div>
+        </div>
+
+        <aside class="panel" id="order-summary-box">
+          <p class="text-muted">Loading order summary...</p>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (async function () {
+      SM_UI.renderHeader();
+      SM_UI.renderFooter();
+
+      const msgEl = document.getElementById("checkout-msg");
+      const savedEl = document.getElementById("saved-addresses");
+      const summaryBox = document.getElementById("order-summary-box");
+      const coupon = localStorage.getItem("southmoon_coupon") || "";
+      let selectedAddressId = "";
+      let selectedPaymentMethod = "cod";
+
+      function showMsg(text, type = "info") {
+        msgEl.textContent = text;
+        msgEl.className = `alert ${type}`;
+      }
+
+      function showConfirmation(order, methodLabel) {
+        localStorage.removeItem("southmoon_coupon");
+        document.getElementById("checkout-root").classList.add("hidden");
+        msgEl.classList.add("hidden");
+        document.getElementById("conf-title").textContent = `Order ${order.order_number} Confirmed!`;
+        document.getElementById("conf-sub").textContent =
+          `Payment Mode: ${methodLabel} • Total: ${SM_UI.formatPrice(order.total)}. Track your shipment from Order Confirmed → Packed → Shipped → Out for Delivery → Delivered.`;
+
+        const etaDate = order.expected_delivery_date
+          ? new Date(order.expected_delivery_date)
+          : new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+        const etaStr = etaDate.toLocaleDateString("en-IN", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
+        document.getElementById("conf-eta").textContent = `🚚 Expected Delivery: ${etaStr}`;
+
+        document.getElementById("checkout-confirmed").classList.remove("hidden");
+        SM_UI.refreshCartBadge();
+      }
+
+      // Post-order interactive star picker & review form
+      const poRating = document.getElementById("po-rating");
+      const poStars = document.querySelectorAll("#po-star-picker button");
+      function paintPoStars(v) {
+        poStars.forEach((b) => b.classList.toggle("active", Number(b.dataset.pstar) <= Number(v)));
+      }
+      paintPoStars(5);
+      poStars.forEach((b) => {
+        b.addEventListener("click", () => {
+          poRating.value = b.dataset.pstar;
+          paintPoStars(b.dataset.pstar);
+        });
+        b.addEventListener("mouseenter", () => paintPoStars(b.dataset.pstar));
+      });
+      document.getElementById("po-star-picker").addEventListener("mouseleave", () => {
+        paintPoStars(poRating.value);
+      });
+      document.getElementById("post-order-review-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("po-submit-btn");
+        btn.disabled = true;
+        try {
+          await SM_API.post("/feedback", {
+            rating: Number(poRating.value),
+            category: "Website Experience",
+            comment: document.getElementById("po-comment").value.trim(),
+          });
+          document.getElementById("post-order-review-form").classList.add("hidden");
+          document.getElementById("po-review-done").classList.remove("hidden");
+          SM_UI.toast("Thank you for your review!", "success");
+        } catch (err) {
+          SM_UI.toast(err.message || "Could not submit review.", "error");
+          btn.disabled = false;
+        }
+      });
+
+      // Auto-fill City & State from Indian 6-digit PIN code
+      const pinInput = document.getElementById("addr-postal");
+      const cityInput = document.getElementById("addr-city");
+      const stateInput = document.getElementById("addr-state");
+      const pinHint = document.getElementById("pin-hint");
+
+      pinInput.addEventListener("input", async () => {
+        const pin = pinInput.value.replace(/\D/g, "").slice(0, 6);
+        pinInput.value = pin;
+        if (pin.length < 6) {
+          pinHint.textContent = "Enter a 6-digit Indian PIN code";
+          pinHint.className = "pin-hint";
+          return;
+        }
+        pinHint.textContent = "Looking up city & state...";
+        pinHint.className = "pin-hint";
+        try {
+          const resp = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+          const data = await resp.json();
+          const entry = Array.isArray(data) ? data[0] : null;
+          if (entry && entry.Status === "Success" && entry.PostOffice && entry.PostOffice.length) {
+            const po = entry.PostOffice[0];
+            cityInput.value = po.District || po.Block || po.Name || "";
+            stateInput.value = po.State || "";
+            pinHint.textContent = `Detected: ${cityInput.value}, ${stateInput.value}`;
+            pinHint.className = "pin-hint ok";
+          } else {
+            pinHint.textContent = "PIN code not found — please enter city & state manually.";
+            pinHint.className = "pin-hint err";
+          }
+        } catch {
+          pinHint.textContent = "Auto-lookup unavailable — please enter city & state manually.";
+          pinHint.className = "pin-hint err";
+        }
+      });
+
+      if (!SM_API.getToken() && !SM_API.getCachedUser()) {
+        window.location.href = "login.html?next=checkout.html";
+        return;
+      }
+
+      try {
+        const [cartRes, addrRes] = await Promise.all([
+          SM_API.get(`/cart${coupon ? `?coupon=${encodeURIComponent(coupon)}` : ""}`),
+          SM_API.get("/addresses"),
+        ]);
+
+        const cart = cartRes.data;
+        if (!cart.items || !cart.items.length) {
+          document.getElementById("checkout-root").innerHTML = `
+            <div class="empty-state" style="grid-column:1/-1;">
+              <h3>Your cart is empty</h3>
+              <a href="products.html" class="btn btn-primary mt-2">Shop Hot Wheels</a>
+            </div>`;
+          return;
+        }
+
+        const addresses = addrRes.data || [];
+        if (addresses.length) {
+          selectedAddressId = (addresses.find((a) => a.is_default) || addresses[0]).id;
+          document.getElementById("new-addr-details").open = false;
+          savedEl.innerHTML = addresses
+            .map(
+              (a) => `
+              <label class="panel" style="display:flex;gap:0.75rem;align-items:flex-start;padding:0.9rem;margin-bottom:0.65rem;cursor:pointer;">
+                <input type="radio" name="saved_addr" value="${SM_UI.escapeHtml(a.id)}" ${a.id === selectedAddressId ? "checked" : ""}>
+                <div>
+                  <strong>${SM_UI.escapeHtml(a.recipient_name)}</strong> <span class="badge">${SM_UI.escapeHtml(a.label || "Home")}</span>
+                  <div class="text-muted" style="font-size:0.85rem;">${SM_UI.escapeHtml(a.address_line1)}, ${SM_UI.escapeHtml(a.city)}, ${SM_UI.escapeHtml(a.state)} — ${SM_UI.escapeHtml(a.postal_code)}</div>
+                  <div class="text-muted" style="font-size:0.82rem;">Phone: ${SM_UI.escapeHtml(a.phone)}</div>
+                </div>
+              </label>`
+            )
+            .join("");
+
+          document.querySelectorAll("input[name='saved_addr']").forEach((radio) => {
+            radio.addEventListener("change", () => {
+              selectedAddressId = radio.value;
+            });
+          });
+        } else {
+          savedEl.innerHTML = `<p class="text-muted" style="font-size:0.88rem;">No saved addresses yet. Enter your delivery address below.</p>`;
+        }
+
+        summaryBox.innerHTML = `
+          <h3 style="margin-top:0;">2. Order Summary</h3>
+          <div class="mb-2">
+            ${cart.items
+              .map(
+                (it) => `
+                <div class="flex-between" style="font-size:0.88rem;padding:0.4rem 0;border-bottom:1px solid var(--border);">
+                  <span>${SM_UI.escapeHtml(it.name)} × ${it.quantity}</span>
+                  <strong>${SM_UI.formatPrice(it.line_total)}</strong>
+                </div>`
+              )
+              .join("")}
+          </div>
+          <div class="summary-row"><span>Subtotal</span><span>${SM_UI.formatPrice(cart.subtotal)}</span></div>
+          ${cart.discount > 0 ? `<div class="summary-row" style="color:var(--success);"><span>Discount (${SM_UI.escapeHtml(cart.coupon_code || "")})</span><span>−${SM_UI.formatPrice(cart.discount)}</span></div>` : ""}
+          <div class="summary-row"><span>GST (${Math.round(cart.tax_rate * 100)}%)</span><span>${SM_UI.formatPrice(cart.tax)}</span></div>
+          <div class="summary-row"><span>Shipping</span><span>${cart.shipping === 0 ? "FREE" : SM_UI.formatPrice(cart.shipping)}</span></div>
+          <div class="summary-row total"><span>Total Payable</span><span>${SM_UI.formatPrice(cart.total)}</span></div>
+
+          <h4 style="margin:1rem 0 0.35rem;">3. Choose Payment Mode</h4>
+          <div class="payment-options" id="payment-options">
+            <label class="payment-option selected" data-method="cod">
+              <input type="radio" name="pay_method" value="cod" checked>
+              <div>
+                <strong>💵 Cash on Delivery (COD)</strong>
+                <small>Pay when your Hot Wheels package arrives at your door.</small>
+              </div>
+            </label>
+            <label class="payment-option" data-method="upi">
+              <input type="radio" name="pay_method" value="upi">
+              <div>
+                <strong>📱 UPI Transfer (GPay / PhonePe / Paytm)</strong>
+                <small>Enter your UPI ID to confirm your order.</small>
+              </div>
+            </label>
+            <label class="payment-option" data-method="razorpay">
+              <input type="radio" name="pay_method" value="razorpay">
+              <div>
+                <strong>💳 Razorpay Online (Card / NetBanking / Wallet)</strong>
+                <small>Verified server-side with Razorpay Checkout.</small>
+              </div>
+            </label>
+          </div>
+
+          <div id="upi-field" class="field hidden">
+            <label for="upi-id">Your UPI ID</label>
+            <input type="text" id="upi-id" placeholder="example@okaxis or name@ybl" />
+          </div>
+
+          <button id="pay-btn" class="btn btn-primary btn-block mt-2">Confirm Order (Cash on Delivery)</button>
+        `;
+
+        const payBtn = document.getElementById("pay-btn");
+        const upiField = document.getElementById("upi-field");
+        const labelMap = {
+          cod: "Confirm Order (Cash on Delivery)",
+          upi: "Confirm Order via UPI",
+          razorpay: "Pay Securely with Razorpay",
+        };
+
+        document.querySelectorAll("input[name='pay_method']").forEach((r) => {
+          r.addEventListener("change", () => {
+            selectedPaymentMethod = r.value;
+            document.querySelectorAll(".payment-option").forEach((el) => {
+              el.classList.toggle("selected", el.dataset.method === selectedPaymentMethod);
+            });
+            upiField.classList.toggle("hidden", selectedPaymentMethod !== "upi");
+            payBtn.textContent = labelMap[selectedPaymentMethod];
+          });
+        });
+
+        payBtn.addEventListener("click", async () => {
+          const useNew = document.getElementById("new-addr-details").open || !selectedAddressId;
+          const payload = {
+            coupon_code: coupon,
+            payment_method: selectedPaymentMethod,
+            upi_id: document.getElementById("upi-id").value.trim(),
+            notes: document.getElementById("order-notes").value.trim(),
+          };
+          if (useNew) {
+            payload.address = {
+              recipient_name: document.getElementById("addr-name").value.trim(),
+              phone: document.getElementById("addr-phone").value.trim(),
+              address_line1: document.getElementById("addr-line1").value.trim(),
+              address_line2: document.getElementById("addr-line2").value.trim(),
+              city: cityInput.value.trim(),
+              state: stateInput.value.trim(),
+              postal_code: pinInput.value.trim(),
+              country: document.getElementById("addr-country").value.trim() || "India",
+            };
+          } else {
+            payload.address_id = selectedAddressId;
+          }
+
+          payBtn.disabled = true;
+          payBtn.textContent = "Placing Order...";
+          try {
+            const res = await SM_API.post("/checkout/create-order", payload);
+            const { order, payment } = res.data;
+
+            if (payment.confirmed) {
+              const name = selectedPaymentMethod === "cod" ? "Cash on Delivery" : `UPI (${order.upi_id})`;
+              showConfirmation(order, name);
+              return;
+            }
+
+            if (!payment.configured || !window.Razorpay) {
+              localStorage.removeItem("southmoon_coupon");
+              showMsg(
+                `Order ${order.order_number} created. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend/.env to launch Razorpay Checkout, or choose COD / UPI.`,
+                "info"
+              );
+              payBtn.disabled = false;
+              payBtn.textContent = labelMap[selectedPaymentMethod];
+              return;
+            }
+
+            const options = {
+              key: payment.key_id,
+              amount: payment.amount_paise,
+              currency: payment.currency,
+              name: "SouthMoon Hot Wheels Store",
+              description: `Order ${order.order_number}`,
+              order_id: payment.razorpay_order_id,
+              prefill: payment.prefill,
+              theme: { color: "#0284c7" },
+              handler: async function (response) {
+                try {
+                  await SM_API.post("/payments/verify", {
+                    order_id: order.id,
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                  });
+                  showConfirmation(order, "Razorpay Online");
+                } catch (err) {
+                  showMsg(err.message || "Payment signature verification failed.", "error");
+                  payBtn.disabled = false;
+                  payBtn.textContent = labelMap[selectedPaymentMethod];
+                }
+              },
+              modal: {
+                ondismiss: function () {
+                  showMsg(`Payment cancelled. Order ${order.order_number} remains pending in Orders.`, "info");
+                  payBtn.disabled = false;
+                  payBtn.textContent = labelMap[selectedPaymentMethod];
+                },
+              },
+            };
+            new Razorpay(options).open();
+          } catch (err) {
+            showMsg(err.message || "Could not create order.", "error");
+            payBtn.disabled = false;
+            payBtn.textContent = labelMap[selectedPaymentMethod];
+          }
+        });
+      } catch (err) {
+        showMsg(err.message || "Could not load checkout.", "error");
+      }
+    })();
+  </script>
+</body>
+</html>

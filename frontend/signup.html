@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up — SouthMoon Hot Wheels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="container">
+    <div class="auth-shell panel">
+      <div class="eyebrow">Join the Garage</div>
+      <h1 style="margin:0 0 0.35rem;">Create Account</h1>
+      <p class="text-muted" style="margin-top:0;">We verify every collector account with a one-time email OTP.</p>
+
+      <div id="signup-msg" class="alert hidden"></div>
+
+      <!-- Step 1: Registration Form -->
+      <form id="signup-form">
+        <div class="field">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" placeholder="Alex Racer" required />
+        </div>
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Min 8 chars, letters + numbers" required />
+        </div>
+        <div class="field">
+          <label for="confirm_password">Confirm Password</label>
+          <input type="password" id="confirm_password" placeholder="Re-enter password" required />
+        </div>
+        <button type="submit" id="btn-register" class="btn btn-primary btn-block">Send Verification OTP</button>
+      </form>
+
+      <!-- Step 2: Verify OTP -->
+      <form id="otp-form" class="hidden">
+        <div class="field">
+          <label for="otp">Enter 6-Digit Email OTP</label>
+          <input type="text" id="otp" inputmode="numeric" maxlength="6" placeholder="123456" required style="letter-spacing:0.35em;font-size:1.3rem;text-align:center;" />
+        </div>
+        <button type="submit" id="btn-verify" class="btn btn-primary btn-block">Verify & Activate Account</button>
+        <button type="button" id="btn-resend" class="btn btn-secondary btn-block mt-1">Resend OTP</button>
+        <button type="button" id="btn-back" class="btn btn-secondary btn-sm btn-block mt-1">← Use Different Email</button>
+      </form>
+
+      <p class="text-center text-muted mt-3" style="font-size:0.9rem;">
+        Already have an account? <a href="login.html" style="color:var(--accent);font-weight:700;">Log in</a>
+      </p>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (function () {
+      SM_UI.renderHeader();
+      SM_UI.renderFooter();
+
+      const msgEl = document.getElementById("signup-msg");
+      const signupForm = document.getElementById("signup-form");
+      const otpForm = document.getElementById("otp-form");
+      const btnResend = document.getElementById("btn-resend");
+      let pendingEmail = "";
+      let cooldownTimer = null;
+
+      function showMsg(text, type = "info") {
+        msgEl.textContent = text;
+        msgEl.className = `alert ${type}`;
+      }
+
+      function startCooldown(seconds) {
+        let left = seconds;
+        btnResend.disabled = true;
+        if (cooldownTimer) clearInterval(cooldownTimer);
+        btnResend.textContent = `Resend OTP (${left}s)`;
+        cooldownTimer = setInterval(() => {
+          left -= 1;
+          if (left <= 0) {
+            clearInterval(cooldownTimer);
+            btnResend.disabled = false;
+            btnResend.textContent = "Resend OTP";
+          } else {
+            btnResend.textContent = `Resend OTP (${left}s)`;
+          }
+        }, 1000);
+      }
+
+      signupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("name").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const confirm_password = document.getElementById("confirm_password").value;
+
+        if (password !== confirm_password) {
+          showMsg("Passwords do not match.", "error");
+          return;
+        }
+
+        const btn = document.getElementById("btn-register");
+        btn.disabled = true;
+        btn.textContent = "Sending OTP...";
+        try {
+          const res = await SM_API.post("/auth/register", { name, email, password, confirm_password });
+          if (res.data?.email_verification_required === false && res.data?.token) {
+            SM_API.setSession(res.data.token, res.data.user);
+            showMsg(res.message || "Account created! Redirecting to SouthMoon...", "success");
+            setTimeout(() => { window.location.href = "index.html"; }, 800);
+            return;
+          }
+          pendingEmail = res.data?.email || email;
+          signupForm.classList.add("hidden");
+          otpForm.classList.remove("hidden");
+          showMsg(res.message || "OTP sent! Check your email inbox.", "success");
+          startCooldown(res.data?.resend_cooldown_seconds || 60);
+        } catch (err) {
+          showMsg(err.message || "Registration failed.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Send Verification OTP";
+        }
+      });
+
+      otpForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const otp = document.getElementById("otp").value.trim();
+        const btn = document.getElementById("btn-verify");
+        btn.disabled = true;
+        try {
+          const res = await SM_API.post("/auth/verify-otp", { email: pendingEmail, otp });
+          SM_API.setSession(res.data.token, res.data.user);
+          showMsg("Email verified! Redirecting to SouthMoon...", "success");
+          setTimeout(() => { window.location.href = "index.html"; }, 900);
+        } catch (err) {
+          showMsg(err.message || "Invalid OTP.", "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      btnResend.addEventListener("click", async () => {
+        try {
+          const res = await SM_API.post("/auth/resend-otp", { email: pendingEmail, purpose: "signup" });
+          showMsg(res.message || "New OTP sent.", "success");
+          startCooldown(res.data?.resend_cooldown_seconds || 60);
+        } catch (err) {
+          showMsg(err.message || "Could not resend OTP.", "error");
+        }
+      });
+
+      document.getElementById("btn-back").addEventListener("click", () => {
+        otpForm.classList.add("hidden");
+        signupForm.classList.remove("hidden");
+        msgEl.className = "alert hidden";
+      });
+    })();
+  </script>
+</body>
+</html>

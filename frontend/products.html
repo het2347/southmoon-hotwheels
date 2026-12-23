@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Hot Wheels — SouthMoon Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">Hot Wheels Catalog</div>
+          <h1 id="catalog-heading" style="margin:0;font-size:2rem;font-weight:900;">All Hot Wheels</h1>
+          <p id="catalog-count" class="text-muted">Loading models...</p>
+        </div>
+      </div>
+
+      <div class="catalog-layout">
+        <aside class="panel filter-card">
+          <h3 style="margin-top:0;">Filter Models</h3>
+          <form id="filter-form">
+            <div class="field">
+              <label for="f-category">Collection</label>
+              <select id="f-category">
+                <option value="all">All Collections</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-series">Series</label>
+              <select id="f-series">
+                <option value="all">All Series</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-scale">Scale</label>
+              <select id="f-scale">
+                <option value="all">All Scales</option>
+              </select>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-min">Min ₹</label>
+                <input type="number" id="f-min" min="0" placeholder="0" />
+              </div>
+              <div class="field">
+                <label for="f-max">Max ₹</label>
+                <input type="number" id="f-max" min="0" placeholder="5000" />
+              </div>
+            </div>
+            <label class="flex gap-1 mb-2" style="align-items:center;cursor:pointer;font-size:0.9rem;">
+              <input type="checkbox" id="f-instock" />
+              <span>In stock only</span>
+            </label>
+            <button type="submit" class="btn btn-primary btn-block btn-sm">Apply Filters</button>
+            <button type="button" id="f-reset" class="btn btn-secondary btn-block btn-sm mt-1">Reset</button>
+          </form>
+        </aside>
+
+        <section>
+          <div class="toolbar">
+            <form id="search-form" class="search-bar">
+              <input type="text" id="f-search" placeholder="Search model name, series, JDM, Porsche, SKU..." />
+              <button type="submit" class="btn btn-primary btn-sm">Search</button>
+            </form>
+            <select id="f-sort" class="status-select" style="padding:0.65rem 0.9rem;border-radius:9px;background:var(--bg-input);color:var(--text);border:1px solid var(--border);">
+              <option value="newest">Sort: Newest</option>
+              <option value="popular">Sort: Popular</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="name_asc">Name: A to Z</option>
+            </select>
+          </div>
+
+          <div id="products-grid" class="products-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));"></div>
+          <div class="text-center mt-3">
+            <button id="load-more-btn" class="btn btn-secondary hidden">Load More Models</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/components.js?v=4"></script>
+  <script>
+    (async function () {
+      SM_UI.renderHeader("products");
+      SM_UI.renderFooter();
+
+      const params = new URLSearchParams(window.location.search);
+      const state = {
+        page: 1,
+        limit: 9,
+        category: params.get("category") || "all",
+        series: params.get("series") || "all",
+        scale: params.get("scale") || "all",
+        search: params.get("search") || "",
+        min_price: params.get("min_price") || "",
+        max_price: params.get("max_price") || "",
+        in_stock: params.get("in_stock") === "true",
+        sort: params.get("sort") || "newest",
+      };
+
+      const els = {
+        cat: document.getElementById("f-category"),
+        series: document.getElementById("f-series"),
+        scale: document.getElementById("f-scale"),
+        min: document.getElementById("f-min"),
+        max: document.getElementById("f-max"),
+        instock: document.getElementById("f-instock"),
+        search: document.getElementById("f-search"),
+        sort: document.getElementById("f-sort"),
+        grid: document.getElementById("products-grid"),
+        count: document.getElementById("catalog-count"),
+        heading: document.getElementById("catalog-heading"),
+        loadMore: document.getElementById("load-more-btn"),
+      };
+
+      els.search.value = state.search;
+      els.min.value = state.min_price;
+      els.max.value = state.max_price;
+      els.instock.checked = state.in_stock;
+      els.sort.value = state.sort;
+
+      try {
+        const cats = await SM_API.get("/categories");
+        (cats.data || []).forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.slug;
+          opt.textContent = `${c.name} (${c.product_count || 0})`;
+          els.cat.appendChild(opt);
+        });
+        els.cat.value = state.category;
+      } catch {
+        // ignore
+      }
+
+      let facetsLoaded = false;
+
+      async function loadProducts(append = false) {
+        const qs = new URLSearchParams({
+          page: String(state.page),
+          limit: String(state.limit),
+          sort: state.sort,
+        });
+        if (state.category && state.category !== "all") qs.set("category", state.category);
+        if (state.series && state.series !== "all") qs.set("series", state.series);
+        if (state.scale && state.scale !== "all") qs.set("scale", state.scale);
+        if (state.search) qs.set("search", state.search);
+        if (state.min_price) qs.set("min_price", state.min_price);
+        if (state.max_price) qs.set("max_price", state.max_price);
+        if (state.in_stock) qs.set("in_stock", "true");
+
+        try {
+          const res = await SM_API.get(`/products?${qs.toString()}`);
+          const items = res.data || [];
+          const meta = res.meta || {};
+
+          if (!facetsLoaded && meta.facets) {
+            (meta.facets.scales || []).forEach((s) => {
+              const o = document.createElement("option");
+              o.value = s;
+              o.textContent = s;
+              els.scale.appendChild(o);
+            });
+            (meta.facets.series || []).forEach((s) => {
+              const o = document.createElement("option");
+              o.value = s;
+              o.textContent = s;
+              els.series.appendChild(o);
+            });
+            els.scale.value = state.scale;
+            els.series.value = state.series;
+            facetsLoaded = true;
+          }
+
+          els.count.textContent = `${meta.total ?? items.length} Hot Wheels model(s) found`;
+          const selectedOpt = els.cat.options[els.cat.selectedIndex];
+          els.heading.textContent =
+            state.category !== "all" && selectedOpt
+              ? selectedOpt.textContent.replace(/\s*\(\d+\)$/, "")
+              : "All Hot Wheels";
+
+          if (!append) {
+            els.grid.innerHTML = items.length
+              ? items.map(SM_UI.productCardHtml).join("")
+              : `<div class="empty-state" style="grid-column:1/-1;"><h3>No matching models</h3><p>Try clearing a filter or searching another Hot Wheels keyword.</p></div>`;
+          } else {
+            els.grid.insertAdjacentHTML("beforeend", items.map(SM_UI.productCardHtml).join(""));
+          }
+          els.loadMore.classList.toggle("hidden", !meta.has_more);
+        } catch (err) {
+          els.grid.innerHTML = `<div class="alert error" style="grid-column:1/-1;">${SM_UI.escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      document.getElementById("filter-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.page = 1;
+        state.category = els.cat.value;
+        state.series = els.series.value;
+        state.scale = els.scale.value;
+        state.min_price = els.min.value;
+        state.max_price = els.max.value;
+        state.in_stock = els.instock.checked;
+        const url = new URL(window.location.href);
+        if (state.category && state.category !== "all") url.searchParams.set("category", state.category);
+        else url.searchParams.delete("category");
+        window.history.replaceState({}, "", url.toString());
+        SM_UI.renderHeader("products");
+        loadProducts(false);
+      });
+
+      document.getElementById("search-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.page = 1;
+        state.search = els.search.value.trim();
+        loadProducts(false);
+      });
+
+      els.sort.addEventListener("change", () => {
+        state.page = 1;
+        state.sort = els.sort.value;
+        loadProducts(false);
+      });
+
+      document.getElementById("f-reset").addEventListener("click", () => {
+        state.page = 1;
+        state.category = "all";
+        state.series = "all";
+        state.scale = "all";
+        state.search = "";
+        state.min_price = "";
+        state.max_price = "";
+        state.in_stock = false;
+        els.cat.value = "all";
+        els.series.value = "all";
+        els.scale.value = "all";
+        els.search.value = "";
+        els.min.value = "";
+        els.max.value = "";
+        els.instock.checked = false;
+        loadProducts(false);
+      });
+
+      els.loadMore.addEventListener("click", () => {
+        state.page += 1;
+        loadProducts(true);
+      });
+
+      loadProducts(false);
+    })();
+  </script>
+</body>
+</html>
