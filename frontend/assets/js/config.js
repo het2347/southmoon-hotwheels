@@ -7,7 +7,7 @@ window.SOUTHMOON_CONFIG = {
   API_BASE_URL:
     ["localhost", "127.0.0.1"].includes(window.location.hostname)
       ? "http://localhost:5000/api"
-      : "https://southmoon-hotwheels-api.onrender.com/api",
+      : "https://southmoon-hotwheels.onrender.com/api",
   STORE_NAME: "SouthMoon",
   CURRENCY_SYMBOL: "₹",
   DEFAULT_CAR_IMAGE: "assets/images/cat-premium.jpg",
